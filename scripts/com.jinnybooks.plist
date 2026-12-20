@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Starts Jinny Books automatically when you log in, and restarts it if it stops.
+     Install:  cp scripts/com.jinnybooks.plist ~/Library/LaunchAgents/
+               (edit REPO_PATH below first)
+               launchctl load ~/Library/LaunchAgents/com.jinnybooks.plist -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.jinnybooks</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>REPO_PATH/scripts/mac-start.sh</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>
+  <key>StandardOutPath</key><string>/tmp/jinnybooks.log</string>
+  <key>StandardErrorPath</key><string>/tmp/jinnybooks.log</string>
+</dict>
+</plist>

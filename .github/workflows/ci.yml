@@ -25,3 +25,15 @@ jobs:
         run: ruff check .
       - name: Tests
         run: pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the production image
+        run: docker build -t jinny-books .
+      - name: Start it and check health
+        run: |
+          docker run -d --name jb -p 8000:8000 -e ENABLE_SCHEDULER=0 jinny-books
+          for i in $(seq 1 30); do curl -fs localhost:8000/healthz && exit 0; sleep 2; done
+          docker logs jb; exit 1

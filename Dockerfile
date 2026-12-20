@@ -16,10 +16,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
-RUN useradd --create-home --uid 1000 app \
- && mkdir -p /data/files \
- && chown -R app:app /data /app
-USER app
+# Runs as root: hosted persistent disks (e.g. Render) are mounted root-owned at /data
+RUN mkdir -p /data/files
 
 VOLUME ["/data"]
 EXPOSE 8000

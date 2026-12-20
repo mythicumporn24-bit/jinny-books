@@ -17,7 +17,9 @@ class Settings:
     database_url: str = field(default_factory=lambda: os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'data' / 'books.db'}"))
     files_dir: Path = field(default_factory=lambda: Path(os.getenv("FILES_DIR", str(BASE_DIR / "data" / "files"))))
     secret_key: str = field(default_factory=lambda: os.getenv("SECRET_KEY", "dev-secret-change-me"))
-    base_url: str = field(default_factory=lambda: os.getenv("BASE_URL", "http://localhost:8000").rstrip("/"))
+    # Render sets RENDER_EXTERNAL_URL automatically, so BASE_URL is optional there
+    base_url: str = field(default_factory=lambda: (os.getenv("BASE_URL") or os.getenv("RENDER_EXTERNAL_URL")
+                                                   or "http://localhost:8000").rstrip("/"))
     timezone: str = field(default_factory=lambda: os.getenv("TZ_NAME", "Asia/Bangkok"))
     # LINE Messaging API
     line_channel_secret: str = field(default_factory=lambda: os.getenv("LINE_CHANNEL_SECRET", ""))

@@ -56,6 +56,7 @@ Docker: `docker build -t noonbooks . && docker run -p 8000:8000 -v noonbooks-dat
 
 ## Docs
 
+- [Run it free on a Mac](docs/RUN_ON_MAC.md)
 - [Deploying (Render / Fly / Railway) + LINE setup](docs/DEPLOY.md)
 - [คู่มือการใช้งาน (ภาษาไทย) สำหรับพนักงานและนักบัญชี](docs/USER_GUIDE_TH.md)
 - [Thai accounting rules the system follows](docs/ACCOUNTING_RULES.md)

@@ -10,7 +10,7 @@ LINE Official Account (free). Allow about one hour.
    web service with a **persistent disk** mounted at `/data` (the database and all files live there).
    Persistent disks need a paid instance (Starter plan) — the free plan wipes your data on restart.
 3. When asked, fill in:
-   - `BASE_URL` — the address Render gives you, e.g. `https://noonbooks.onrender.com`
+   - `BASE_URL` — optional on Render (it is filled in automatically from the address Render gives you)
    - `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN` — from step 2 below (you can add them later)
    - `ANTHROPIC_API_KEY` — optional; leave blank for the rules-only bot
 4. `SECRET_KEY` and `OWNER_SETUP_TOKEN` are generated for you. Find them under **Environment**.
