@@ -1,14 +1,15 @@
 # Render.com blueprint: New + > Blueprint > pick this repo.
 services:
   - type: web
-    name: noonbooks
+    name: jinny-books
+    region: singapore
     runtime: docker
     plan: starter            # persistent disks need a paid plan
     healthCheckPath: /healthz
     disk:
       name: data
       mountPath: /data
-      sizeGB: 5
+      sizeGB: 1
     envVars:
       - key: DATABASE_URL
         value: sqlite:////data/books.db
@@ -18,8 +19,6 @@ services:
         generateValue: true
       - key: OWNER_SETUP_TOKEN
         generateValue: true
-      - key: BASE_URL
-        sync: false          # e.g. https://noonbooks.onrender.com
       - key: TZ_NAME
         value: Asia/Bangkok
       - key: ENABLE_SCHEDULER
