@@ -1,0 +1,32 @@
+# Render.com blueprint: New + > Blueprint > pick this repo.
+services:
+  - type: web
+    name: noonbooks
+    runtime: docker
+    plan: starter            # persistent disks need a paid plan
+    healthCheckPath: /healthz
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////data/books.db
+      - key: FILES_DIR
+        value: /data/files
+      - key: SECRET_KEY
+        generateValue: true
+      - key: OWNER_SETUP_TOKEN
+        generateValue: true
+      - key: BASE_URL
+        sync: false          # e.g. https://noonbooks.onrender.com
+      - key: TZ_NAME
+        value: Asia/Bangkok
+      - key: ENABLE_SCHEDULER
+        value: "1"
+      - key: LINE_CHANNEL_SECRET
+        sync: false
+      - key: LINE_CHANNEL_ACCESS_TOKEN
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false

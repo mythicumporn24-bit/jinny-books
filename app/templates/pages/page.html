@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block content %}<h1>{{ title }}</h1>
+{% for b in blocks %}
+{% if b.k=='h' %}<h2>{{ b.text }}</h2>
+{% elif b.k=='html' %}{{ b.html }}
+{% elif b.k=='kpis' %}<div class="kpis">{% for label,val,cls in b['items'] %}<div class="card kpi {{ cls }}"><span>{{ label }}</span><b>{{ val }}</b></div>{% endfor %}</div>
+{% elif b.k=='links' %}<div class="actions">{% for href,label in b['items'] %}<a class="btn" href="{{ href }}">{{ label }}</a>{% endfor %}</div>
+{% elif b.k=='table' %}<div class="card"><table class="tbl"><thead><tr>{% for h in b.head %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in b.rows %}<tr>{% for c in r %}<td data-l="{{ b.head[loop.index0] }}" class="{{ 'num' if c is number or (c is string and c.startswith('฿')) else '' }}">{{ c }}</td>{% endfor %}</tr>{% else %}<tr><td colspan="{{ b.head|length }}" class="muted">{{ T('ยังไม่มีข้อมูล','Nothing yet') }}</td></tr>{% endfor %}</tbody></table></div>
+{% elif b.k=='form' %}<form class="card form" id="{{ b.get('id','') }}" method="post" action="{{ b.action }}" enctype="multipart/form-data">{% if b.title %}<h3>{{ b.title }}</h3>{% endif %}<div class="grid">
+{% for f in b.fields %}{% if f.type=='hidden' %}<input type="hidden" name="{{ f.name }}" value="{{ f.get('value','') }}">{% else %}<label class="{{ f.get('cls','') }}"><span>{{ f.label }}</span>
+{% if f.type=='select' %}<select name="{{ f.name }}">{% for v,l in f.options %}<option value="{{ v }}" {{ 'selected' if v|string==f.get('value','')|string else '' }}>{{ l }}</option>{% endfor %}</select>
+{% elif f.type=='checkbox' %}<input type="checkbox" name="{{ f.name }}" value="1" {{ 'checked' if f.get('value') else '' }}>
+{% elif f.type=='textarea' %}<textarea name="{{ f.name }}">{{ f.get('value','') }}</textarea>
+{% elif f.type=='file' %}<input type="file" name="{{ f.name }}" {{ 'multiple' if f.get('multiple') else '' }}>
+{% else %}<input type="{{ f.type or 'text' }}" name="{{ f.name }}" value="{{ f.get('value','') }}" {{ 'step=any' if f.type=='number' else '' }}>{% endif %}</label>{% endif %}{% endfor %}
+</div><button class="btn">{{ b.submit }}</button></form>{% endif %}{% endfor %}{% endblock %}

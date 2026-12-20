@@ -1,0 +1,6 @@
+{
+  "name": "noonbooks",
+  "description": "Plug Claude Code into NoonBooks: read the company books (summary, open invoices, missing 50 Tawi, VAT rows, tax estimate) and create draft-only invoices/expenses. Includes /month-close and /weekly-review.",
+  "version": "0.1.0",
+  "author": { "name": "NoonBooks" }
+}

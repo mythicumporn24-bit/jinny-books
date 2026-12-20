@@ -1,0 +1,8 @@
+<!doctype html><html lang="{{ lang }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }} · {{ app_name }}</title><link rel="stylesheet" href="/static/app.css"></head><body>
+{% if user %}<nav class="side"><div class="brand">{{ company_name }}<small>Books · {{ bot_name }}</small></div>
+{% for href,label,key in nav %}<a href="{{ href }}" class="{{ 'on' if key==active else '' }}">{{ label }}</a>{% endfor %}
+<form method="post" action="/lang"><button class="ghost">{{ 'English' if lang=='th' else 'ภาษาไทย' }}</button></form><a href="/logout">{{ T('ออกจากระบบ','Log out') }}</a></nav>
+<nav class="tabbar">{% for href,label,key in nav[:5] %}<a href="{{ href }}" class="{{ 'on' if key==active else '' }}">{{ label }}</a>{% endfor %}</nav>{% endif %}
+<main>{% for cat,msg in flashes %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+{% block content %}{% endblock %}</main><script src="/static/app.js"></script></body></html>
