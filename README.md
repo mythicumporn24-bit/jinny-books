@@ -18,6 +18,11 @@ web app **and** from chat (LINE, Telegram, Discord, WhatsApp or email) through t
 - **Payments & 50 ทวิ** — withholding is worked out from the cash received; Jinny tracks which
   clients still owe a 50 ทวิ certificate and drafts polite reminders. e-Withholding (1%) payments are
   marked "verify on the RD website" instead.
+- **Deposits & instalments** — split an invoice into e.g. 50% deposit now and 50% by a set date;
+  payments fill instalments in order, and Jinny reminds you of what's due.
+- **Cash this month & year rundown** — what has been paid this month, what is still expected, what
+  is overdue, and a 12-month view: actual figures for past months and a forecast for future months
+  (instalments due, booked jobs not yet invoiced, retainers, average costs).
 - **Expenses & receipts inbox** — photo a receipt into chat; input VAT is claimable only with the
   vendor tax ID + tax-invoice number; withholding certificates you issue get their own numbers.
 - **Profit, VAT and tax estimate** — monthly P&L, output/input VAT (PP30), WHT payable (PND3/53),
@@ -54,6 +59,8 @@ Docker: `docker build -t noonbooks . && docker run -p 8000:8000 -v noonbooks-dat
 - [Deploying (Render / Fly / Railway) + LINE setup](docs/DEPLOY.md)
 - [คู่มือการใช้งาน (ภาษาไทย) สำหรับพนักงานและนักบัญชี](docs/USER_GUIDE_TH.md)
 - [Thai accounting rules the system follows](docs/ACCOUNTING_RULES.md)
+- [Messaging apps: LINE, Telegram, Discord, WhatsApp, email](docs/CHANNELS.md)
+- [Smart mode (Claude) and the Claude Code plug-in](docs/AI_AND_CLAUDE_CODE.md)
 
 ## Disclaimer
 
