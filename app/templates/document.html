@@ -1,0 +1,170 @@
+{%- macro L(th, en) -%}
+{%- if lang == 'th' -%}{{ th }}{%- elif lang == 'en' -%}{{ en }}{%- else -%}{{ th }} <span class="en">{{ en }}</span>{%- endif -%}
+{%- endmacro -%}
+<!DOCTYPE html>
+<html lang="{{ 'en' if lang == 'en' else 'th' }}">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Sarabun; src: url("{{ font_regular }}"); font-weight: 400; }
+@font-face { font-family: Sarabun; src: url("{{ font_bold }}"); font-weight: 700; }
+@page { size: A4; margin: 14mm 14mm 16mm 14mm;
+  @bottom-center { content: "{{ doc.label }} · " counter(page) "/" counter(pages); font-family: Sarabun; font-size: 8pt; color: #888; } }
+* { box-sizing: border-box; }
+body { font-family: Sarabun, sans-serif; font-size: 10pt; color: #1d1d1f; line-height: 1.35; margin: 0; }
+.page { position: relative; page-break-after: always; min-height: 262mm; }
+.page:last-child { page-break-after: auto; }
+.en { color: #6b6b70; font-size: 0.88em; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2.5px solid #1f3a5f; padding-bottom: 8px; }
+.seller { max-width: 55%; }
+.seller .logo { max-height: 18mm; max-width: 50mm; margin-bottom: 4px; }
+.seller h1 { font-size: 14pt; margin: 0; color: #1f3a5f; }
+.seller .sub { font-size: 9pt; color: #444; }
+.titlebox { text-align: right; }
+.titlebox .title { font-size: 14pt; white-space: nowrap; font-weight: 700; color: #1f3a5f; }
+.titlebox .copy { display: inline-block; margin-top: 4px; padding: 1px 10px; border: 1px solid #1f3a5f; border-radius: 10px; font-size: 9pt; color: #1f3a5f; }
+.panels { display: flex; gap: 10px; margin-top: 10px; }
+.panel { border: 1px solid #c9d1dc; border-radius: 6px; padding: 8px 10px; }
+.panel.buyer { flex: 1.6; }
+.panel.meta { flex: 1; }
+.panel .label { font-size: 8.5pt; color: #6b6b70; }
+.panel table { width: 100%; border-collapse: collapse; }
+.panel td { padding: 1px 0; vertical-align: top; }
+.panel td.k { color: #6b6b70; width: 45%; font-size: 9pt; }
+table.items { width: 100%; border-collapse: collapse; margin-top: 12px; }
+table.items th { background: #1f3a5f; color: #fff; font-weight: 700; padding: 6px; font-size: 9pt; }
+table.items th .en { color: #c9d6e8; display: block; font-weight: 400; }
+.panel td.k .en, .titlebox .title .en { display: block; }
+table.items td { padding: 6px; border-bottom: 1px solid #e3e7ed; vertical-align: top; }
+table.items .num { text-align: right; white-space: nowrap; }
+table.items .c { text-align: center; }
+.bottom { display: flex; gap: 12px; margin-top: 10px; }
+.bottom .left { flex: 1.4; }
+.bottom .right { flex: 1; }
+.words { background: #f2f5f9; border-radius: 6px; padding: 7px 10px; font-weight: 700; }
+.words .en { font-weight: 400; }
+table.totals { width: 100%; border-collapse: collapse; }
+table.totals td { padding: 3px 6px; }
+table.totals td.v { text-align: right; white-space: nowrap; }
+table.totals tr.grand td { border-top: 2px solid #1f3a5f; font-weight: 700; font-size: 11pt; color: #1f3a5f; padding-top: 6px; }
+table.totals tr.wht td { color: #6b6b70; font-size: 9pt; }
+.notes { margin-top: 8px; font-size: 9pt; color: #333; white-space: pre-line; }
+.pay { display: flex; gap: 10px; align-items: center; margin-top: 8px; border: 1px dashed #c9d1dc; border-radius: 6px; padding: 6px 10px; font-size: 9pt; }
+.pay img { width: 26mm; height: 26mm; }
+.ref { margin-top: 8px; border: 1px solid #c9d1dc; border-radius: 6px; padding: 6px 10px; font-size: 9pt; }
+.signs { display: flex; gap: 16px; margin-top: 22px; }
+.sign { flex: 1; text-align: center; font-size: 9pt; position: relative; }
+.sign .line { border-top: 1px dotted #555; margin: 34px 12px 4px; }
+.sign .stamp { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); max-height: 26mm; opacity: 0.9; }
+.watermark { position: fixed; top: 105mm; left: 0; right: 0; text-align: center; font-size: 72pt; font-weight: 700; color: rgba(200, 30, 30, 0.12); transform: rotate(-24deg); }
+</style>
+</head>
+<body>
+{% for copy in copies %}
+<div class="page">
+  {% if doc.status == 'draft' %}<div class="watermark">DRAFT / ร่าง</div>{% elif doc.status == 'void' %}<div class="watermark">VOID / ยกเลิก</div>{% endif %}
+  <div class="top">
+    <div class="seller">
+      {% if logo %}<img class="logo" src="{{ logo }}">{% endif %}
+      <h1>{% if lang == 'en' %}{{ company.name_en or company.name_th }}{% else %}{{ company.name_th or company.name_en }}{% endif %}</h1>
+      {% if lang == 'both' and company.name_en %}<div class="en">{{ company.name_en }}</div>{% endif %}
+      <div class="sub">{% if lang == 'en' %}{{ company.address_en or company.address_th }}{% else %}{{ company.address_th }}{% endif %}</div>
+      <div class="sub">{{ L('เลขประจำตัวผู้เสียภาษี', 'Tax ID') }} {{ company.tax_id }} · {{ L(company_branch_th, company_branch_en) }}</div>
+      {% if company.phone or company.email %}<div class="sub">{{ company.phone }}{% if company.phone and company.email %} · {% endif %}{{ company.email }}</div>{% endif %}
+    </div>
+    <div class="titlebox">
+      <div class="title">{{ L(title[0], title[1]) }}</div>
+      <div class="copy">{% if copy == 'original' %}{{ L('ต้นฉบับ', 'Original') }}{% else %}{{ L('สำเนา', 'Copy') }}{% endif %}</div>
+    </div>
+  </div>
+
+  <div class="panels">
+    <div class="panel buyer">
+      <div class="label">{{ L('ลูกค้า', 'Customer') }}</div>
+      <div><b>{% if lang == 'en' %}{{ client.name_en or client.name }}{% else %}{{ client.name }}{% endif %}</b></div>
+      {% if lang == 'both' and client.name_en %}<div class="en">{{ client.name_en }}</div>{% endif %}
+      <div>{{ client.address }}</div>
+      {% if client.tax_id %}<div>{{ L('เลขประจำตัวผู้เสียภาษี', 'Tax ID') }} {{ client.tax_id }} · {{ L(client_branch_th, client_branch_en) }}</div>{% endif %}
+      {% if client.contact_name %}<div class="label">{{ L('ผู้ติดต่อ', 'Attn.') }} {{ client.contact_name }}</div>{% endif %}
+    </div>
+    <div class="panel meta">
+      <table>
+        <tr><td class="k">{{ L('เลขที่', 'No.') }}</td><td><b>{{ doc.number or ('DRAFT-' ~ doc.id) }}</b></td></tr>
+        <tr><td class="k">{{ L('วันที่', 'Date') }}</td><td>{% if lang == 'en' %}{{ issue_en }}{% else %}{{ issue_th }}{% endif %}</td></tr>
+        {% if doc.due_date and doc.doc_type in ('INV', 'QT') %}
+        <tr><td class="k">{% if doc.doc_type == 'QT' %}{{ L('ยืนราคาถึง', 'Valid until') }}{% else %}{{ L('ครบกำหนดชำระ', 'Due date') }}{% endif %}</td><td>{% if lang == 'en' %}{{ due_en }}{% else %}{{ due_th }}{% endif %}</td></tr>
+        {% endif %}
+        {% if ref %}<tr><td class="k">{{ L('อ้างอิง', 'Reference') }}</td><td>{{ ref.number or ref.label }}</td></tr>{% endif %}
+        {% if doc.job %}<tr><td class="k">{{ L('งาน', 'Project') }}</td><td>{{ doc.job.title }}</td></tr>{% endif %}
+      </table>
+    </div>
+  </div>
+
+  {% if cn_dn %}
+  <div class="ref">
+    {{ L('อ้างถึงใบกำกับภาษีเลขที่', 'Original tax invoice') }} <b>{{ ref.number }}</b> {{ L('ลงวันที่', 'dated') }} {% if lang == 'en' %}{{ ref_date_en }}{% else %}{{ ref_date_th }}{% endif %}<br>
+    {{ L('มูลค่าสินค้า/บริการตามใบกำกับภาษีเดิม', 'Original value') }}: {{ cn_dn.original|money }} ·
+    {{ L('มูลค่าที่ถูกต้อง', 'Correct value') }}: {{ cn_dn.correct|money }} ·
+    {{ L('ผลต่าง', 'Difference') }}: {{ cn_dn.difference|money }}<br>
+    {{ L('เหตุผล', 'Reason') }}: {{ doc.reason }}
+  </div>
+  {% endif %}
+
+  <table class="items">
+    <thead><tr>
+      <th class="c" style="width:8%">{{ L('ลำดับ', 'No.') }}</th>
+      <th style="text-align:left">{{ L('รายการ', 'Description') }}</th>
+      <th class="num" style="width:10%">{{ L('จำนวน', 'Qty') }}</th>
+      <th class="num" style="width:17%">{{ L('ราคาต่อหน่วย', 'Unit price') }}</th>
+      <th class="num" style="width:17%">{{ L('จำนวนเงิน', 'Amount') }}</th>
+    </tr></thead>
+    <tbody>
+    {% for ln in doc.lines %}
+      <tr><td class="c">{{ loop.index }}</td><td style="white-space:pre-line">{{ ln.description }}</td>
+      <td class="num">{{ '%g' % ln.quantity }}</td><td class="num">{{ ln.unit_price|money }}</td><td class="num">{{ ln.amount|money }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="bottom">
+    <div class="left">
+      <div class="words">({{ words_th }}){% if lang != 'th' %}<br><span class="en">{{ words_en }}</span>{% endif %}</div>
+      {% if doc.notes %}<div class="notes">{{ doc.notes }}</div>{% endif %}
+      {% if doc.doc_type == 'INV' and (company.bank_details or qr) %}
+      <div class="pay">
+        {% if qr %}<img src="{{ qr }}">{% endif %}
+        <div><b>{{ L('ช่องทางชำระเงิน', 'Payment') }}</b><br>
+        <span style="white-space:pre-line">{{ company.bank_details }}</span>
+        {% if qr %}<br>PromptPay {{ company.promptpay_id }} · {{ doc.net_expected|money }}{% endif %}</div>
+      </div>
+      {% endif %}
+    </div>
+    <div class="right">
+      <table class="totals">
+        <tr><td>{{ L('รวมเป็นเงิน', 'Subtotal') }}</td><td class="v">{{ doc.subtotal|money }}</td></tr>
+        {% if has_vat %}<tr><td>{{ L('ภาษีมูลค่าเพิ่ม', 'VAT') }} {{ '%g' % doc.vat_rate }}%</td><td class="v">{{ doc.vat_amount|money }}</td></tr>{% endif %}
+        <tr class="grand"><td>{{ L('จำนวนเงินรวมทั้งสิ้น', 'Grand total') }}</td><td class="v">{{ doc.total|money }}</td></tr>
+        {% if doc.wht_rate > 0 and doc.doc_type in ('QT', 'INV', 'RC') %}
+        <tr class="wht"><td>{{ L('หักภาษี ณ ที่จ่าย', 'Withholding tax') }} {{ '%g' % doc.wht_rate }}%</td><td class="v">{{ doc.wht_amount|money }}</td></tr>
+        <tr class="wht"><td>{{ L('ยอดชำระสุทธิ', 'Net payment') }}</td><td class="v">{{ doc.net_expected|money }}</td></tr>
+        {% endif %}
+      </table>
+    </div>
+  </div>
+
+  <div class="signs">
+    {% if doc.doc_type == 'QT' %}
+      <div class="sign"><div class="line"></div>{{ L('ผู้อนุมัติสั่งซื้อ / ผู้ว่าจ้าง', 'Accepted by (customer)') }}<br>{{ L('วันที่', 'Date') }} ____/____/______</div>
+      <div class="sign">{% if stamp and doc.status != 'draft' %}<img class="stamp" src="{{ stamp }}">{% endif %}<div class="line"></div>{{ company.signer_name }}<br>{{ L('ผู้เสนอราคา', 'Quoted by') }}</div>
+    {% elif doc.doc_type == 'INV' %}
+      <div class="sign"><div class="line"></div>{{ L('ผู้รับวางบิล', 'Received by') }}<br>{{ L('วันที่', 'Date') }} ____/____/______</div>
+      <div class="sign">{% if stamp and doc.status != 'draft' %}<img class="stamp" src="{{ stamp }}">{% endif %}<div class="line"></div>{{ company.signer_name }}<br>{{ L('ผู้วางบิล', 'Issued by') }}</div>
+    {% else %}
+      <div class="sign"><div class="line"></div>{{ L('ผู้จ่ายเงิน', 'Payer') }}</div>
+      <div class="sign">{% if stamp and doc.status != 'draft' %}<img class="stamp" src="{{ stamp }}">{% endif %}<div class="line"></div>{{ company.signer_name }}<br>{{ L('ผู้รับเงิน / ผู้มีอำนาจลงนาม', 'Collector / Authorized signature') }}</div>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
+</body>
+</html>

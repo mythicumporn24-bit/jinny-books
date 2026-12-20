@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "noonbooks": {
+      "command": "${NOONBOOKS_DIR}/.venv/bin/python",
+      "args": ["-m", "app.mcp_server"],
+      "cwd": "${NOONBOOKS_DIR}",
+      "env": {
+        "PYTHONPATH": "${NOONBOOKS_DIR}",
+        "DATABASE_URL": "${DATABASE_URL}",
+        "FILES_DIR": "${FILES_DIR}",
+        "MCP_ACT_AS_USER_ID": "${MCP_ACT_AS_USER_ID}",
+        "ENABLE_SCHEDULER": "0"
+      }
+    }
+  }
+}
