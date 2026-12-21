@@ -18,3 +18,6 @@ input,select,textarea{width:100%;min-height:44px;font:16px "Sarabun",system-ui;b
 .tabbar{display:none}.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.thumbs img{width:100%;height:140px;object-fit:cover;border-radius:8px}
 @media(max-width:900px){.side{display:none}main{margin:0;padding:16px 12px 80px}.tabbar{display:flex;position:fixed;bottom:0;left:0;right:0;background:#0F1B3D}.tabbar a{flex:1;text-align:center;color:#CBD5E1;padding:12px 2px;font-size:12px;text-decoration:none}.tabbar a.on{color:#fff;background:#1E5EFF}}
 @media(max-width:640px){.tbl thead{display:none}.tbl tr{display:block;border-top:1px solid #E3E8F0;padding:8px}.tbl td{display:flex;justify-content:space-between;border:0;height:auto}.tbl td:before{content:attr(data-l);color:#6B7280;margin-right:8px}}
+.scan{margin:6px 0;font-size:13px;color:#14532d;background:#ecfdf3;border-radius:6px;padding:4px 8px}
+.scanbox{display:grid;grid-template-columns:160px 1fr;gap:14px;align-items:center}.scanbox img{width:160px;height:160px;object-fit:cover;border-radius:8px}
+@media(max-width:700px){.scanbox{grid-template-columns:1fr}}

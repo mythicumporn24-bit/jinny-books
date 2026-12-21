@@ -117,3 +117,19 @@ def test_other_roles_pages(web):
     assert r.status_code == 200 and "Shop" in r.text and "cat=err" not in str(r.url)
     r = web.post("/inbox", files=[("files", ("a.png", b"\x89PNG..", "image/png"))])
     assert r.status_code == 200 and "a.png" in r.text
+
+
+def test_snap_receipt_prefills_expense(web):
+    pytest.importorskip("pypdf")
+    from weasyprint import HTML
+    client = web
+    login(client, "owner")
+    lines = ["ร้านอุปกรณ์ถ่ายภาพ จำกัด", "เลขประจำตัวผู้เสียภาษี 0105561111111", "เลขที่ TI-7781 วันที่ 02/12/2569",
+             "ไฟสตูดิโอ 2,000.00", "ภาษีมูลค่าเพิ่ม 7% 140.00", "รวมทั้งสิ้น 2,140.00"]
+    pdf_bytes = HTML(string="".join(f"<p>{x}</p>" for x in lines)).write_pdf()
+    r = client.post("/expenses/scan", files={"files": ("bill.pdf", pdf_bytes, "application/pdf")}, follow_redirects=False)
+    assert r.status_code == 303 and "from_inbox=" in r.headers["location"]
+    page = client.get(r.headers["location"]).text
+    assert 'value="2140.00"' in page and 'value="140.00"' in page and 'value="0105561111111"' in page
+    assert 'value="2026-12-02"' in page and "TI-7781" in page
+    assert client.get("/inbox?status=new").text.count("✨") >= 1

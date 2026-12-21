@@ -35,6 +35,20 @@ Pricing is per million input/output tokens and changes over time — check the o
 output tokens; a receipt photo is ~1.5k image tokens. For a 3–4 person company (tens of messages and receipts a day)
 expect a few US dollars a month on Sonnet, less on Haiku. Set a monthly spend limit in the Claude Console.
 
+### Reading receipts
+
+`app/receipt_reader.py` fills in the expense form from a photo or PDF (web: Expenses → Snap a receipt, or the
+receipt inbox; chat: send a photo and tap Receipt). It tries, in order:
+
+1. Claude (smart mode) for photos and PDFs.
+2. The text inside a PDF (e-Tax invoices and most supplier PDFs), read with pypdf. No AI needed.
+3. Tesseract OCR for photos, if `tesseract` with Thai data (`tha`) is installed. The Docker image includes it.
+   On a Mac with the micromamba env: `micromamba install -p ~/JinnyBooks/env -c conda-forge tesseract`, then put
+   `tha.traineddata` from github.com/tesseract-ocr/tessdata_fast into the env's `share/tessdata`.
+
+Steps 2 and 3 use a rule-based Thai/English parser (totals, VAT, dates in BE or CE, tax IDs, invoice numbers).
+A person always checks and saves.
+
 ## Claude Code / Claude Desktop plug-in (MCP)
 `app/mcp_server.py` is an MCP server (stdio). Install the optional package: `pip install mcp` (works with mcp 1.x
 `FastMCP` and 2.x `MCPServer`).
