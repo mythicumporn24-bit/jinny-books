@@ -15,7 +15,7 @@ from markupsafe import Markup, escape
 from sqlalchemy import func, select
 
 from . import models as m
-from . import pdf, reports, services, tax, web_links
+from . import pdf, receipt_reader, reports, services, tax, web_links
 from .config import BASE_DIR, settings
 from .db import SessionLocal
 from .money import ZERO
@@ -784,17 +784,18 @@ CATS = ["production", "talent", "equipment", "software", "ads", "travel", "meals
 
 def expense_fields(lang, pre=None):
     pre = pre or {}
+    g = pre.get
     return [
-        {"name": "date", "label": T("วันที่", "Date", lang), "type": "date", "value": pre.get("date", dt.date.today())},
-        {"name": "vendor", "label": T("ผู้ขาย", "Vendor", lang), "value": pre.get("vendor", "")},
-        {"name": "vendor_tax_id", "label": T("เลขผู้เสียภาษีผู้ขาย", "Vendor tax ID", lang)},
+        {"name": "date", "label": T("วันที่", "Date", lang), "type": "date", "value": g("date") or dt.date.today()},
+        {"name": "vendor", "label": T("ผู้ขาย", "Vendor", lang), "value": g("vendor", "")},
+        {"name": "vendor_tax_id", "label": T("เลขผู้เสียภาษีผู้ขาย", "Vendor tax ID", lang), "value": g("tax_id", "")},
         {"name": "vendor_branch", "label": T("สาขา", "Branch", lang)},
-        {"name": "tax_invoice_no", "label": T("เลขที่ใบกำกับภาษี", "Tax invoice no.", lang)},
+        {"name": "tax_invoice_no", "label": T("เลขที่ใบกำกับภาษี", "Tax invoice no.", lang), "value": g("tax_invoice_no", "")},
         {"name": "category", "label": T("หมวด", "Category", lang), "type": "select", "options": [(c, c) for c in CATS]},
-        {"name": "description", "label": T("รายละเอียด", "Description", lang)},
-        {"name": "total", "label": T("ยอดรวม", "Total", lang), "type": "number"},
+        {"name": "description", "label": T("รายละเอียด", "Description", lang), "value": g("description", "")},
+        {"name": "total", "label": T("ยอดรวม", "Total", lang), "type": "number", "value": g("amount", "")},
         {"name": "vat_included", "label": T("รวม VAT แล้ว", "VAT included", lang), "type": "checkbox"},
-        {"name": "vat_amount", "label": T("หรือระบุ VAT", "or VAT amount", lang), "type": "number"},
+        {"name": "vat_amount", "label": T("หรือระบุ VAT", "or VAT amount", lang), "type": "number", "value": g("vat_amount", "")},
         {"name": "wht_rate", "label": T("หัก ณ ที่จ่าย %", "WHT %", lang), "type": "number"},
         {"name": "payee_type", "label": T("ผู้รับเงิน", "Payee type", lang), "type": "select",
          "options": [("company", T("นิติบุคคล (ภ.ง.ด.53)", "Company (PND53)", lang)), ("individual", T("บุคคล (ภ.ง.ด.3)", "Individual (PND3)", lang))]},
@@ -803,9 +804,43 @@ def expense_fields(lang, pre=None):
          "options": [("40(2)", "40(2)"), ("40(8)", "40(8)"), ("3 tredecim", "3 tredecim")]},
         {"name": "paid_date", "label": T("วันที่จ่าย", "Paid date", lang), "type": "date"},
         {"name": "is_foreign_service", "label": T("บริการต่างประเทศ (ภ.พ.36)", "Foreign service (PP36)", lang), "type": "checkbox"},
-        {"name": "receipt", "label": T("ใบเสร็จ", "Receipt", lang), "type": "file"},
-        {"name": "inbox_id", "label": "Inbox #", "value": pre.get("inbox_id", ""), "type": "hidden"},
+        {"name": "receipt", "label": T("ใบเสร็จ", "Receipt", lang), "type": "file", "accept": "image/*,application/pdf"},
+        {"name": "inbox_id", "label": "Inbox #", "value": g("inbox_id", ""), "type": "hidden"},
     ]
+
+
+def read_inbox_item(db, item) -> dict:
+    """Pull details out of an inbox photo/PDF once, and keep the result on the item."""
+    info = receipt_reader.load(item.extracted)
+    if not info:
+        own = services.get_company(db).tax_id or ""
+        info = receipt_reader.read_file(settings.files_dir / item.path, own)
+        item.extracted = receipt_reader.to_json(info)
+        if info.get("kind") in ("slip", "tawi50"):
+            item.kind = info["kind"]
+    return info
+
+
+def scan_summary(info: dict, lang: str) -> str:
+    if not info or not info.get("found"):
+        return ""
+    bits = [escape(info.get("vendor") or "")]
+    if info.get("amount"):
+        bits.append(baht(D(info["amount"])))
+    if info.get("vat_amount"):
+        bits.append("VAT " + baht(D(info["vat_amount"])))
+    if info.get("date"):
+        bits.append(escape(info["date"]))
+    return f'<p class="scan">✨ {" · ".join(b for b in bits if b)}</p>'
+
+
+SCAN_NOTE = {
+    "claude": ("จินนี่อ่านใบเสร็จนี้ให้แล้ว ตรวจตัวเลขก่อนบันทึก", "Jinny read this receipt for you. Check the numbers, then save."),
+    "pdf_text": ("อ่านข้อมูลจาก PDF แล้ว ตรวจตัวเลขก่อนบันทึก", "Read from the PDF. Check the numbers, then save."),
+    "ocr": ("อ่านจากรูปด้วย OCR แล้ว ตรวจตัวเลขก่อนบันทึก", "Read from the photo with OCR. Check the numbers, then save."),
+    "none": ("อ่านรายละเอียดจากไฟล์นี้ไม่ได้ กรอกเองได้เลย (เปิดโหมดจินนี่อัจฉริยะเพื่ออ่านรูปถ่ายอัตโนมัติ)",
+             "Couldn't read details from this file, please fill them in. (Smart mode reads photos automatically.)"),
+}
 
 
 @router.get("/expenses", response_class=HTMLResponse)
@@ -837,18 +872,52 @@ def expenses(request, db, user, form):
         rows.append([f"{e.expense_date:%d/%m/%Y}", e.vendor, e.category, baht(e.total), baht(e.vat_amount), baht(e.wht_amount),
                      link(f"/files/{e.receipt_path}", "📎") if e.receipt_path else Markup('<span class="warn">—</span>'), rev])
     pre = {}
+    note = None
     ib = request.query_params.get("from_inbox")
-    if ib:
-        pre["inbox_id"] = ib
-    blocks = [{"k": "form", "id": "new", "action": "/expenses", "title": T("เพิ่มค่าใช้จ่าย", "Add expense", lang), "fields": expense_fields(lang, pre),
+    item = db.get(m.ReceiptInbox, int(ib)) if ib and ib.isdigit() else None
+    if item and item.personal and user.role != m.OWNER:
+        item = None
+    if item:
+        info = read_inbox_item(db, item)
+        pre.update({k: v for k, v in info.items() if v})
+        pre["inbox_id"] = str(item.id)
+        n_th, n_en = SCAN_NOTE["none" if not info.get("found") else info.get("method", "none")]
+        note = T(n_th, n_en, lang)
+    blocks = [{"k": "form", "id": "scan", "action": "/expenses/scan", "title": T("📷 ถ่ายรูปใบเสร็จ", "📷 Snap a receipt", lang),
+               "fields": [{"name": "files", "label": T("รูปหรือ PDF (เลือกได้หลายไฟล์)", "Photo or PDF (several at once is fine)", lang),
+                           "type": "file", "multiple": True, "accept": "image/*,application/pdf"}],
+               "submit": T("อ่านใบเสร็จ", "Read receipt", lang)},
+              {"k": "form", "id": "new", "action": "/expenses", "title": T("เพิ่มค่าใช้จ่าย", "Add expense", lang), "fields": expense_fields(lang, pre),
                "submit": T("บันทึก", "Save", lang)},
               {"k": "table", "head": [T("วันที่", "Date", lang), T("ผู้ขาย", "Vendor", lang), T("หมวด", "Category", lang), T("ยอดรวม", "Total", lang),
                                       "VAT", "WHT", T("ใบเสร็จ", "Receipt", lang), T("ตรวจ", "Review", lang)], "rows": rows}]
-    if ib:
-        item = db.get(m.ReceiptInbox, int(ib))
-        if item:
-            blocks.insert(0, {"k": "html", "html": Markup(f'<p>{link("/files/" + item.path, item.original_name or item.path)}</p>')})
+    if item:
+        blocks = blocks[1:]
+        blocks.insert(0, {"k": "html", "html": Markup(
+            f'<div class="card form scanbox">{thumb(item)}<p>{escape(note or "")}</p>'
+            f'<p class="muted">{link("/files/" + item.path, item.original_name or item.path)}</p></div>')})
     return render(request, db, user, T("ค่าใช้จ่าย", "Expenses", lang), blocks, "expenses")
+
+
+@router.post("/expenses/scan")
+@page
+def expenses_scan(request, db, user, form):
+    """Snap one or more receipts: store each in the inbox, read it, then open the pre-filled expense form."""
+    services.require(user, "add_expense")
+    lang = user.lang
+    items = []
+    for up in form.getlist("files"):
+        rel = save_upload(up, "inbox")
+        if rel:
+            it = services.add_to_inbox(db, user, rel, original_name=up.filename)
+            read_inbox_item(db, it)
+            items.append(it)
+    if not items:
+        return back("/expenses", T("ยังไม่ได้เลือกไฟล์", "No file chosen", lang))
+    if len(items) == 1:
+        return RedirectResponse(f"/expenses?from_inbox={items[0].id}#new", status_code=303)
+    return back("/inbox", T(f"อ่านใบเสร็จ {len(items)} ใบแล้ว กด สร้างค่าใช้จ่าย ทีละใบ",
+                            f"Read {len(items)} receipts. Press Create expense on each one.", lang))
 
 
 @router.get("/expenses/{eid}", response_class=HTMLResponse)
@@ -889,7 +958,9 @@ def inbox(request, db, user, form):
         for up in form.getlist("files"):
             rel = save_upload(up, "personal" if personal else "inbox")
             if rel:
-                services.add_to_inbox(db, user, rel, original_name=up.filename, personal=personal)
+                it = services.add_to_inbox(db, user, rel, original_name=up.filename, personal=personal)
+                if not personal:
+                    read_inbox_item(db, it)
                 n += 1
         return back("/personal" if personal else "/inbox", T(f"อัปโหลด {n} ไฟล์", f"Uploaded {n} file(s)", lang))
     status = request.query_params.get("status", "new")
@@ -901,7 +972,9 @@ def inbox(request, db, user, form):
         if it.status == "new":
             acts = (f'<a class="btn" href="/expenses?from_inbox={it.id}">{T("สร้างค่าใช้จ่าย", "Create expense", lang)}</a> '
                     + postbtn(f"/inbox/{it.id}/ignore", T("ข้าม", "Ignore", lang)))
-        cards.append(f'<div class="card form">{thumb(it)}<p class="muted">{escape(it.original_name)} · {it.created_at:%d/%m}</p>{acts}</div>')
+        info = receipt_reader.load(it.extracted)
+        cards.append(f'<div class="card form">{thumb(it)}{scan_summary(info, lang)}'
+                     f'<p class="muted">{escape(it.original_name)} · {it.created_at:%d/%m}</p>{acts}</div>')
     return render(request, db, user, T("กล่องใบเสร็จ", "Receipt inbox", lang), [
         {"k": "links", "items": [("/inbox?status=new", T("ใหม่", "New", lang)), ("/inbox?status=reviewed", T("ตรวจแล้ว", "Reviewed", lang)),
                                  ("/inbox?status=ignored", T("ข้ามแล้ว", "Ignored", lang))]},

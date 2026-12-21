@@ -11,6 +11,6 @@
 {% if f.type=='select' %}<select name="{{ f.name }}">{% for v,l in f.options %}<option value="{{ v }}" {{ 'selected' if v|string==f.get('value','')|string else '' }}>{{ l }}</option>{% endfor %}</select>
 {% elif f.type=='checkbox' %}<input type="checkbox" name="{{ f.name }}" value="1" {{ 'checked' if f.get('value') else '' }}>
 {% elif f.type=='textarea' %}<textarea name="{{ f.name }}">{{ f.get('value','') }}</textarea>
-{% elif f.type=='file' %}<input type="file" name="{{ f.name }}" {{ 'multiple' if f.get('multiple') else '' }}>
+{% elif f.type=='file' %}<input type="file" name="{{ f.name }}" {{ 'multiple' if f.get('multiple') else '' }}{% if f.get('accept') %} accept="{{ f.accept }}"{% endif %}>
 {% else %}<input type="{{ f.type or 'text' }}" name="{{ f.name }}" value="{{ f.get('value','') }}" {{ 'step=any' if f.type=='number' else '' }}>{% endif %}</label>{% endif %}{% endfor %}
 </div><button class="btn">{{ b.submit }}</button></form>{% endif %}{% endfor %}{% endblock %}

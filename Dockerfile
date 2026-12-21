@@ -8,7 +8,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libharfbuzz-subset0 \
-    fonts-thai-tlwg \
+    fonts-thai-tlwg tesseract-ocr tesseract-ocr-tha \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

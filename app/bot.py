@@ -796,6 +796,23 @@ def on_file(ctx: Ctx, data: bytes, filename: str = "upload.jpg") -> None:
     ctx.send(line.text(t("bot_image_what", lang), choices))
 
 
+def _offer_receipt_expense(ctx: Ctx, item: m.ReceiptInbox) -> bool:
+    """Read a stored receipt without AI (PDF text or OCR). If we find an amount, offer a one-tap expense."""
+    from . import receipt_reader
+    info = receipt_reader.read_file(settings.files_dir / item.path, svc.get_company(ctx.db).tax_id or "")
+    item.extracted = receipt_reader.to_json(info)
+    if not info.get("amount"):
+        return False
+    msg = t("ai_receipt_seen", ctx.lang, vendor=info.get("vendor") or "-", amount=fmt(D(info["amount"])),
+            vat=fmt(D(info.get("vat_amount") or 0)), date=info.get("date") or "-", n=item.id)
+    choices = []
+    if svc.can(ctx.user, "add_expense"):
+        choices.append((t("ai_save_expense_btn", ctx.lang), f"aiexp:{item.id}"))
+    choices.append((t("ai_keep_inbox_btn", ctx.lang), f"aiinbox:{item.id}"))
+    ctx.send(line.text(msg, choices))
+    return True
+
+
 def _take_recent_upload(ctx: Ctx, kind: str) -> str:
     since = m.now() - dt.timedelta(hours=2)
     up = ctx.db.scalar(select(m.PendingUpload).where(
@@ -850,7 +867,9 @@ def on_action(ctx: Ctx, data: str) -> None:
                     for inv, _bal in invs[:13]]))
             elif kind == "receipt":
                 item = svc.add_to_inbox(ctx.db, ctx.user, up.path, "receipt", source=ctx.source)
-                ctx.say("bot_receipt_stored", n=item.id)
+                up.resolved = True
+                if not _offer_receipt_expense(ctx, item):
+                    ctx.say("bot_receipt_stored", n=item.id)
             elif kind == "personal":
                 svc.require_owner(ctx.user)
                 svc.add_to_inbox(ctx.db, ctx.user, up.path, "receipt", source=ctx.source, personal=True)
