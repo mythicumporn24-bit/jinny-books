@@ -111,14 +111,14 @@ def _amounts(line: str) -> list[Decimal]:
     return out
 
 
-_MARKS = dict.fromkeys(map(ord, "\u0e48\u0e49\u0e4a\u0e4b\u0e4c\u0e47"), None)
+# Above/below-line Thai vowels and tone marks. PDFs and OCR often drop or swap these, so keyword
+# matching ignores them (and treats ำ as า): "ภาษีมูลค่าเพิ่ม" and "ภาษีม้ลค่าเพิ่ม" both match.
+_MARKS = dict.fromkeys(map(ord, "\u0e31\u0e34\u0e35\u0e36\u0e37\u0e38\u0e39\u0e3a\u0e47\u0e48\u0e49\u0e4a\u0e4b\u0e4c\u0e4d\u0e4e"), None)
 
 
 def fold(s: str) -> str:
-    """Lower-case and smooth over how PDFs and OCR mangle Thai: drop tone marks, treat ำ as า, squash
-    doubled vowels. Used only for keyword matching, never for the values we keep."""
-    s = s.lower().translate(_MARKS).replace("\u0e33", "\u0e32").replace("\u0e4d\u0e32", "\u0e32")
-    return re.sub(r"([\u0e31-\u0e3a\u0e47-\u0e4e])\1+", r"\1", s)
+    """Lower-case and smooth over how PDFs and OCR mangle Thai. Used only for keyword matching."""
+    return s.lower().replace("\u0e33", "\u0e32").translate(_MARKS)
 
 
 def _has(line: str, keys) -> bool:
@@ -160,6 +160,18 @@ def find_vat(lines: list[str], total: Decimal | None) -> Decimal | None:
             vals = _amounts(lines[i + 1])
         for v in reversed(vals):
             if total is None or v < total * Decimal("0.2"):
+                return v
+    return None
+
+
+def vat_by_math(lines: list[str], total: Decimal | None, rate: Decimal = Decimal("7")) -> Decimal | None:
+    """No readable VAT line: look for an amount that is exactly the VAT inside the total."""
+    if not total:
+        return None
+    want = (total * rate / (100 + rate)).quantize(Decimal("0.01"))
+    for line in lines:
+        for v in _amounts(line):
+            if abs(v - want) <= Decimal("0.02"):
                 return v
     return None
 
@@ -236,7 +248,7 @@ def parse_text(text: str, own_tax_id: str = "") -> dict:
     text = (text or "").translate(THAI_DIGITS)
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     total = find_total(lines)
-    vat = find_vat(lines, total)
+    vat = find_vat(lines, total) or vat_by_math(lines, total)
     wht = find_wht(lines, total)
     ids = [i for i in find_tax_ids(text) if i != (own_tax_id or "").replace("-", "")]
     date = find_date(text)
